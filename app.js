@@ -242,7 +242,7 @@ function secMeals(d, e) {
     <p class="desc">何時頃に何を食べたか。間食は追加できます</p>
     ${e.meals.map((m, i) => `<div class="mealrow"><span class="k">${esc(m.k)}</span>
       <input type="time" class="field" data-in="meals.${i}.t" data-d="${d}" value="${esc(m.t)}">
-      <input class="field" data-in="meals.${i}.w" data-d="${d}" value="${esc(m.w)}" placeholder="何を食べた？">
+      <input class="field" data-in="meals.${i}.w" data-d="${d}" value="${esc(m.w)}" placeholder="メニュー">
       ${m.k === '間食' ? `<button class="x" data-act="mealDel" data-d="${d}" data-i="${i}">×</button>` : '<span></span>'}</div>`).join('')}
     <button class="btn sub small" data-act="mealAdd" data-d="${d}">+ 間食を追加</button>
   </section>`;
@@ -250,7 +250,9 @@ function secMeals(d, e) {
 
 function timeline(items) {
   const ok = items.filter(s => s.s && s.e && toMin(s.e) > toMin(s.s));
-  if (!ok.length) return '';
+  const rest = items.filter(s => !ok.includes(s) && (s.t || s.s));
+  const un = rest.length ? `<div class="untimed"><span class="hint">時刻なし・途中まで</span>${rest.map(s => `<div>${s.s ? shortT(s.s) + ' ' : ''}${esc(s.t)}</div>`).join('')}</div>` : '';
+  if (!ok.length) return un;
   const lo = Math.floor(Math.min(...ok.map(s => toMin(s.s))) / 60), hi = Math.ceil(Math.max(...ok.map(s => toMin(s.e))) / 60);
   const PX = 44, H = (hi - lo) * PX + 8;
   let h = `<div class="timeline" style="height:${H}px">`;
@@ -259,17 +261,16 @@ function timeline(items) {
     const t = (toMin(s.s) / 60 - lo) * PX + 4, hh = Math.max(18, (toMin(s.e) - toMin(s.s)) / 60 * PX);
     h += `<div class="blk" style="top:${t}px;height:${hh}px">${shortT(s.s)}–${shortT(s.e)} ${esc(s.t)}</div>`;
   });
-  return h + '</div>';
+  return h + '</div>' + un;
 }
 function secSchedule(d, e) {
   return `<section class="card">
     <h2>その日こなした予定 <span class="opt">任意</span></h2>
-    <p class="desc">時刻で入れると、下にバーチカル(時間軸)表示されます</p>
-    ${e.schedule.map((s, i) => `<div class="schrow">
-      <input type="time" class="field" data-in="schedule.${i}.s" data-d="${d}" value="${esc(s.s)}"><span>–</span>
-      <input type="time" class="field" data-in="schedule.${i}.e" data-d="${d}" value="${esc(s.e)}">
-      <input class="field" data-in="schedule.${i}.t" data-d="${d}" value="${esc(s.t)}" placeholder="予定">
-      <button class="x" data-act="schDel" data-d="${d}" data-i="${i}">×</button></div>`).join('')}
+    <p class="desc">予定名だけでもOK。時刻も入れると、下にバーチカル(時間軸)表示されます</p>
+    ${e.schedule.map((s, i) => `<div class="schitem">
+      <div class="row"><input class="field" data-in="schedule.${i}.t" data-d="${d}" value="${esc(s.t)}" placeholder="予定(例:通所、面談)"><button class="x" data-act="schDel" data-d="${d}" data-i="${i}">×</button></div>
+      <div class="schtime"><span>時刻(任意)</span><input type="time" class="field" data-in="schedule.${i}.s" data-d="${d}" value="${esc(s.s)}"><span>〜</span><input type="time" class="field" data-in="schedule.${i}.e" data-d="${d}" value="${esc(s.e)}"></div>
+    </div>`).join('')}
     <button class="btn sub small" data-act="schAdd" data-d="${d}">+ 予定を追加</button>
     <div id="tl">${timeline(e.schedule)}</div>
   </section>`;
@@ -293,16 +294,36 @@ function secCustom(d, e) {
 function secMemo(d, e) {
   return `<section class="card">
     <h2>一言メモ <span class="opt">任意</span></h2>
-    <textarea class="field" data-in="memo" data-d="${d}" placeholder="例:夜、家に着くとなんだかしょんもりした気持ち">${esc(e.memo)}</textarea>
+    <textarea class="field" data-in="memo" data-d="${d}" placeholder="例:夜、家についてもまだ脳内が騒がしい感じがある">${esc(e.memo)}</textarea>
   </section>`;
 }
 
+// 記録の締めくくり。データは常に自動保存だが、「終わった」と区切れるように
+function secDone(d, e, ad) {
+  const [, , miss] = progress(d, ad);
+  if (e.done) {
+    const t = new Date(e.done);
+    return `<section class="card donebox"><div class="ok">✓ ${md(d)}の記録は完了しています</div>
+      <p class="hint">${t.getMonth() + 1}/${t.getDate()} ${t.getHours()}:${pad(t.getMinutes())}に完了。あとから直しても自動で保存されます</p></section>`;
+  }
+  return `<section class="card donebox">
+    ${miss.length ? `<p class="hint" style="margin:0 0 10px">未入力:${miss.join('、')}(空のままでも完了できます)</p>` : '<p class="hint" style="margin:0 0 10px">すべての項目が入力されています</p>'}
+    <button class="btn" data-act="done" data-d="${d}">記録を完了する</button>
+    <p class="hint">入力内容はすでに自動で保存されています。完了したあとも修正できます</p></section>`;
+}
+function celebrate() {
+  const n = recordStreak();
+  const el = document.createElement('div'); el.className = 'celebrate';
+  el.innerHTML = `<div class="in"><div class="big">🌱</div><b>記録おつかれさまでした</b><div class="hint">${n >= 2 ? `${n}日連続で記録できています` : '今日の分を記録できました'}</div></div>`;
+  document.body.appendChild(el);
+  const close = () => el.remove(); el.addEventListener('click', close); setTimeout(close, 1800);
+}
 function progress(d, ad) {
   const e = get(d), a = get(ad), w = e.weather;
-  const items = [e.mood != null, !!e.bed, !!e.wake, e.quality != null, e.wakeEase != null,
-    w.tags.length > 0 || !!w.text || w.tmax != null, e.noSymptoms || Object.keys(e.symptoms).length > 0,
-    a.steps != null, a.sleepiness != null, a.social != null];
-  return [items.filter(Boolean).length, items.length];
+  const items = [[e.mood != null, '気分スコア'], [!!e.bed, '就寝時刻'], [!!e.wake, '起床時刻'], [e.quality != null, '睡眠の質'], [e.wakeEase != null, '朝の起きやすさ'],
+    [w.tags.length > 0 || !!w.text || w.tmax != null, '天気'], [e.noSymptoms || Object.keys(e.symptoms).length > 0, '体調'],
+    [a.steps != null, '歩数'], [a.sleepiness != null, '日中の眠気'], [a.social != null, '対人刺激']];
+  return [items.filter(x => x[0]).length, items.length, items.filter(x => !x[0]).map(x => x[1])];
 }
 
 function reviewTarget() { return range('week', 0, addDays(today(), -1)); }
@@ -328,7 +349,7 @@ function renderTopRec() {
       <div class="datebox">${mdj(d)}${d === today() ? '<small>今日</small>' : `<small>${(parse(today()) - parse(d)) / 864e5}日前</small>`}<input type="date" id="datePick" value="${d}" max="${today()}"></div>
       <button class="nb" data-act="day" data-v="1" ${d >= today() ? 'disabled' : ''}>翌日 →</button>
     </div>
-    <div class="progress"><span class="bar"><i style="width:${done / all * 100}%"></i></span><span>${done}/${all} 項目 ・入力すると自動保存</span><span class="saved" id="saved">✓ 保存</span></div>
+    <div class="progress"><span class="bar"><i style="width:${done / all * 100}%"></i></span><span>${get(d).done ? `<b style="color:var(--g)">✓ 記録完了</b> ・${done}/${all} 項目` : `${done}/${all} 項目 ・入力すると自動保存`}</span><span class="saved" id="saved">✓ 保存</span></div>
   </div>`;
 }
 
@@ -345,6 +366,7 @@ function renderRecord() {
   } else {
     h += secActivity(d, e, '今日1日の歩数・眠気・人との関わり') + secMeals(d, e) + secSchedule(d, e) + secCustom(d, e) + secMemo(d, e);
   }
+  h += secDone(d, e, ad);
   $('#view').innerHTML = h;
   // 天気が空なら自動取得(1日1回まで試す)
   const w = e.weather;
@@ -820,7 +842,7 @@ function allCsv() {
       e.noSymptoms ? 'なし' : Object.entries(e.symptoms).map(([n, v]) => `${n}${v || ''}`).join('、'),
       [...e.weather.tags, e.weather.text].filter(Boolean).join('・'), e.weather.tmax ?? '', e.weather.pressure ?? '', e.weather.pdiff ?? '',
       e.steps ?? '', e.sleepiness ?? '', e.social ?? '', meal('朝食'), meal('昼食'), meal('夕食'), meal('間食'),
-      e.schedule.map(s => `${shortT(s.s)}-${shortT(s.e)} ${s.t}`).join(' / '), ...cu.map(c => e.custom[c.id] ?? ''), e.memo];
+      e.schedule.map(s => [s.s || s.e ? `${shortT(s.s)}-${shortT(s.e)}` : '', s.t].filter(Boolean).join(' ')).join(' / '), ...cu.map(c => e.custom[c.id] ?? ''), e.memo];
   });
   return [head, ...rows].map(r => r.map(csvCell).join(',')).join('\n');
 }
@@ -862,8 +884,9 @@ const A = {
   wfetch: b => fetchWeather(b.dataset.d, false),
   mealAdd: b => { mut(b.dataset.d, e => { e.meals.push({ k: '間食', t: '', w: '' }); }); rerenderKeepScroll(); },
   mealDel: b => { mut(b.dataset.d, e => { e.meals.splice(+b.dataset.i, 1); }); rerenderKeepScroll(); },
-  schAdd: b => { mut(b.dataset.d, e => { const last = e.schedule[e.schedule.length - 1]; e.schedule.push({ s: last?.e || '', e: '', t: '' }); }); rerenderKeepScroll(); },
+  schAdd: b => { mut(b.dataset.d, e => { e.schedule.push({ s: '', e: '', t: '' }); }); rerenderKeepScroll(); },
   schDel: b => { mut(b.dataset.d, e => { e.schedule.splice(+b.dataset.i, 1); }); rerenderKeepScroll(); },
+  done: b => { mut(b.dataset.d, e => { e.done = Date.now(); }); saveNow(); rerenderKeepScroll(); celebrate(); },
   goReview: () => { const r = reviewTarget(); S.tab = 'ana'; S.per = 'week'; S.off = Math.round((parse(r.s) - parse(range('week', 0).s)) / 864e5 / 7); S.scrollMemo = true; render(); },
   per: b => { S.per = b.dataset.v; S.off = 0; render(); },
   off: b => { S.off = Math.min(0, S.off + +b.dataset.v); rerenderKeepScroll(); },

@@ -70,12 +70,20 @@ input,textarea,select{font:inherit;font-size:16px;color:var(--tx)}
 .catlabel.down{color:var(--down)} .catlabel.up{color:var(--up)} .catlabel.other{color:var(--sub)}
 
 /* inputs */
-.field{background:var(--chip);border:1.5px solid transparent;border-radius:12px;padding:9px 12px;width:100%}
+.field{background:var(--chip);border:1.5px solid #d3ddd9;border-radius:12px;padding:9px 12px;width:100%;min-width:0;display:block;max-width:100%}
+/* iPhoneの時刻欄:はみ出し防止+「タップで選べる」とわかる▼を付ける */
+input[type=time].field{-webkit-appearance:none;appearance:none;min-height:46px;text-align:left;padding-right:30px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%236b7773' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 11px center}
+input[type=time].field::-webkit-date-and-time-value{text-align:left}
+input[type=time].field{position:relative}
+input[type=time].field::-webkit-calendar-picker-indicator{opacity:0;position:absolute;inset:0;width:auto;height:auto;cursor:pointer}
+label{display:block;min-width:0}
 .field:focus{outline:none;border-color:var(--g);background:#fff}
 textarea.field{min-height:70px;resize:vertical;line-height:1.5}
 .row{display:flex;gap:10px;align-items:center}
 .row > *{min-width:0}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
 .lbl{font-size:13px;font-weight:700;margin-bottom:4px;display:block}
 .hint{font-size:12px;color:var(--sub);margin-top:4px}
 .btn{background:var(--g);color:#fff;border-radius:12px;padding:10px 16px;font-weight:800}
@@ -98,9 +106,22 @@ textarea.field{min-height:70px;resize:vertical;line-height:1.5}
 .symrow .lv button.sel{border-color:#1f2a27}
 
 /* meals / schedule */
-.mealrow{display:grid;grid-template-columns:40px 96px minmax(0,1fr) 34px;gap:6px;align-items:center;margin-bottom:7px}
+.mealrow{display:grid;grid-template-columns:38px 104px minmax(0,1fr) 34px;gap:8px;align-items:center;margin-bottom:9px}
 .mealrow .k{font-weight:800;font-size:13px}
-.schrow{display:grid;grid-template-columns:88px 8px 88px minmax(0,1fr) 34px;gap:5px;align-items:center;margin-bottom:7px}
+.schitem{background:#f6f8f7;border-radius:14px;padding:10px;margin-bottom:9px}
+.schitem .row{gap:8px}
+.schtime{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr);gap:6px;align-items:center;margin-top:8px;font-size:12px;color:var(--sub);font-weight:700}
+.untimed{margin-top:10px;font-size:13px}
+.untimed div{padding:5px 10px;background:#eef3f1;border-radius:8px;margin-top:5px;font-weight:700}
+.donebox{text-align:center}
+.donebox .btn{width:100%;padding:15px;font-size:16px;border-radius:14px}
+.donebox .ok{font-size:17px;font-weight:800;color:var(--g2)}
+.celebrate{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;background:rgba(20,30,27,.35);animation:fadein .2s}
+.celebrate .in{background:#fff;border-radius:22px;padding:26px 30px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.15);animation:pop .3s}
+.celebrate .big{font-size:44px;line-height:1}
+.celebrate b{display:block;font-size:18px;margin:10px 0 4px}
+@keyframes fadein{from{opacity:0}}
+@keyframes pop{from{transform:scale(.85);opacity:0}}
 .timeline{position:relative;margin-top:12px;border-radius:12px;background:#f6f8f7;overflow:hidden}
 .timeline .hr{position:absolute;left:0;right:0;border-top:1px dashed #d6dfdb;font-size:10.5px;color:var(--sub);padding-left:6px}
 .timeline .blk{position:absolute;left:48px;right:8px;background:#cfe3dc;border-left:4px solid var(--g);border-radius:8px;padding:3px 8px;font-size:12px;font-weight:700;overflow:hidden}
