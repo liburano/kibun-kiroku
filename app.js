@@ -37,7 +37,7 @@ function defaultSettings() {
   const sg = (cat, arr) => arr.map(label => ({ id: uid(), label, cat }));
   return {
     mode: 'morning',              // morning: 朝に前日分 / night: 夜に当日分
-    region: { name: '大田区', lat: 35.5613, lon: 139.716 },
+    region: null,                 // 天気の地域(最初は未選択)
     wakeTarget: { weekday: '', weekend: '' },
     reviewDay: 0,                 // 振り返りの曜日(0=日)
     symptoms: ['頭痛', '肩こり', '腰痛', '腹痛', '胃痛', '吐き気', 'めまい', '倦怠感', '鼻炎', '目の疲れ', '動悸', 'まぶたの痙攣'],
@@ -206,13 +206,14 @@ function secBody(d, e) {
 
 const WTAGS = ['晴れ', '曇り', '雨', '雪', '強風', '暑い', '寒い', '蒸し暑い'];
 function secWeather(d, e) {
-  const w = e.weather;
+  const w = e.weather, rg = settings.region;
   const pr = w.pressure != null ? `気圧 ${Math.round(w.pressure)}hPa${w.pdiff != null ? `(前日比 ${sgn(Math.round(w.pdiff))})` : ''}` : '';
   return `<section class="card">
     <h2>天気・気温</h2>
-    <p class="desc">${esc(settings.region.name)}の天気・最高気温・気圧を自動で入れます。手直しもできます</p>
-    <button class="btn small" data-act="wfetch" data-d="${d}">${esc(settings.region.name)}の天気で更新</button>
-    <span class="hint" id="wstat" style="margin-left:8px">${pr}</span>
+    ${rg ? `<p class="desc">${esc(rg.name)}の天気・最高気温・気圧を自動で入れます。手直しもできます</p>
+    <button class="btn small" data-act="wfetch" data-d="${d}">${esc(rg.name)}の天気で更新</button>
+    <span class="hint" id="wstat" style="margin-left:8px">${pr}</span>` : `<p class="desc">地域を選ぶと、天気・最高気温・気圧を自動で入れられます(手入力だけでも使えます)</p>
+    <button class="btn small sub" data-act="tab" data-v="set">設定で地域を選ぶ</button>`}
     <div class="chips" style="margin-top:12px">${WTAGS.map(t => `<button class="chip ${w.tags.includes(t) ? 'sel' : ''}" data-act="wtag" data-d="${d}" data-v="${t}">${t}</button>`).join('')}</div>
     <div class="grid2" style="margin-top:12px">
       <label><span class="lbl">天気(自由入力)</span><input class="field" data-in="weather.text" data-d="${d}" value="${esc(w.text)}"></label>
@@ -347,7 +348,7 @@ function renderRecord() {
   $('#view').innerHTML = h;
   // 天気が空なら自動取得(1日1回まで試す)
   const w = e.weather;
-  if (!w.tags.length && w.tmax == null && !w.text && d <= today() && navigator.onLine && !weatherTried.has(d)) {
+  if (settings.region && !w.tags.length && w.tmax == null && !w.text && d <= today() && navigator.onLine && !weatherTried.has(d)) {
     weatherTried.add(d); fetchWeather(d, true);
   }
 }
@@ -362,6 +363,7 @@ function wmo(c) {
 }
 async function fetchWeather(d, silent) {
   const r = settings.region, prev = addDays(d, -1);
+  if (!r) { if (!silent) toast('先に「設定」で地域を選んでください'); return; }
   const ago = (parse(today()) - parse(d)) / 864e5;
   const base = ago > 80 ? 'https://archive-api.open-meteo.com/v1/archive' : 'https://api.open-meteo.com/v1/forecast';
   const url = `${base}?latitude=${r.lat}&longitude=${r.lon}&timezone=auto&start_date=${prev}&end_date=${d}` +
@@ -733,8 +735,8 @@ function renderSettings() {
       <button data-act="mode" data-v="night" class="${s.mode === 'night' ? 'sel' : ''}"><b>夜に「当日分」を記録する</b><span>今日1日の気分・活動を、その日の夜にまとめて入れます</span></button>
     </div></section>
 
-  <section class="card"><h2>天気の地域</h2><p class="desc">いまの設定:<b>${esc(s.region.name)}</b></p>
-    <select class="field" id="wardSel"><option value="">東京23区から選ぶ</option>${WARDS.map(w => `<option ${w[0] === s.region.name ? 'selected' : ''}>${w[0]}</option>`).join('')}</select>
+  <section class="card"><h2>天気の地域</h2><p class="desc">いまの設定:<b>${s.region ? esc(s.region.name) : '未選択'}</b></p>
+    <select class="field" id="wardSel"><option value="">東京23区から選ぶ</option>${WARDS.map(w => `<option ${w[0] === s.region?.name ? 'selected' : ''}>${w[0]}</option>`).join('')}</select>
     <div class="row" style="margin-top:8px"><input class="field" id="geoQ" placeholder="その他の地域を検索(例:横浜、さいたま)"><button class="btn small" data-act="geo">検索</button></div>
     <div id="geoRes" class="chips" style="margin-top:8px"></div></section>
 
@@ -961,7 +963,7 @@ function onboarding() {
         <button data-act="onboardMode" data-v="night"><b>夜に「当日分」を記録する</b><span>その日の夜にまとめて</span></button>
       </div></div>
     <div class="card"><h2>天気の地域</h2><p class="desc">23区以外は、あとで設定から検索できます</p>
-      <select class="field" id="onbWard">${WARDS.map(w => `<option ${w[0] === '大田区' ? 'selected' : ''}>${w[0]}</option>`).join('')}</select></div>
+      <select class="field" id="onbWard"><option value="" selected>選択してください(あとからでもOK)</option>${WARDS.map(w => `<option>${w[0]}</option>`).join('')}</select></div>
     <p class="hint">💡 iPhoneはSafariの共有ボタン →「ホーム画面に追加」、Androidはメニュー →「ホーム画面に追加」で、アプリのように使えます</p>
     <button class="btn" style="width:100%;margin-top:8px;padding:14px" data-act="onboardDone">はじめる</button>
   </div>`;
