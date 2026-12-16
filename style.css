@@ -222,3 +222,13 @@ textarea.field{min-height:70px;resize:vertical;line-height:1.5}
 .toast{position:fixed;left:50%;bottom:calc(86px + var(--safe-b));transform:translateX(-50%);background:#24302c;color:#fff;padding:10px 16px;border-radius:12px;font-size:13.5px;z-index:60;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw}
 .toast.on{opacity:1}
 .empty{color:var(--sub);font-size:13px;text-align:center;padding:14px 0}
+
+.priv{list-style:none;padding:0;margin:4px 0 10px}
+.priv li{padding:7px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.priv li:last-child{border-bottom:none}
+.privfull{font-size:13.5px}
+.privfull h3{display:block;font-size:14.5px;margin:14px 0 4px}
+.privfull h3:first-child{margin-top:0}
+.privfull p{margin:4px 0}
+.privfull ul{margin:4px 0;padding-left:20px}
+.privfull li{margin:3px 0}

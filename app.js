@@ -795,6 +795,8 @@ function renderSettings() {
     <div class="row" style="flex-wrap:wrap"><button class="btn" data-act="backup">バックアップを書き出す</button><button class="btn sub" data-act="restore">読み込む</button><button class="btn sub" data-act="allCsv">全データCSV</button></div>
     <input type="file" id="restoreFile" accept="application/json,.json" hidden></section>
 
+  <section class="card"><h2>データの取り扱い</h2>${PRIV_SUMMARY}<button class="btn sub small" data-act="privOpen">くわしく読む</button></section>
+
   <section class="card"><h2>データの削除</h2><button class="btn danger" data-act="wipe">すべてのデータを削除</button></section>
   <p class="hint" style="text-align:center">きぶん記録 v1 ・ 天気データ:Open-Meteo.com</p>`;
   $('#view').innerHTML = h;
@@ -919,12 +921,14 @@ const A = {
   wipe: () => {
     if (!confirm('すべての記録と設定を削除します。元に戻せません。先にバックアップを書き出しましたか？')) return;
     if (!confirm('本当に削除しますか？')) return;
-    entries = {}; memos = {}; settings = defaultSettings(); settings.onboarded = true; saveNow(); render(); toast('削除しました');
+    entries = {}; memos = {}; settings = defaultSettings(); settings.onboarded = true; settings.privacyVer = PRIV_VER; saveNow(); render(); toast('削除しました');
   },
+  privOpen: () => showPrivacy('read'),
+  privClose: b => { if (b.dataset.v === 'accept') { settings.privacyVer = PRIV_VER; saveNow(); } $('#privModal')?.remove(); },
   onboardMode: b => { settings.mode = b.dataset.v; document.querySelectorAll('#onb .mode button').forEach(x => x.classList.toggle('sel', x === b)); },
   onboardDone: () => {
     const w = WARDS.find(x => x[0] === $('#onbWard').value); if (w) settings.region = { name: w[0], lat: w[1], lon: w[2] };
-    settings.onboarded = true; saveNow(); $('#onb').remove(); render();
+    settings.onboarded = true; settings.privacyVer = PRIV_VER; saveNow(); $('#onb').remove(); render();
   },
 };
 document.addEventListener('click', ev => { const b = ev.target.closest('[data-act]'); if (b && !b.disabled && A[b.dataset.act]) A[b.dataset.act](b, ev); });
@@ -974,12 +978,60 @@ document.addEventListener('change', ev => {
   }
 });
 
+
+// ---------- データの取り扱い(同意画面・設定から読める) ----------
+const PRIV_VER = '2026-12-16';
+const PRIV_SUMMARY = `<ul class="priv">
+  <li>📱 記録は<b>このスマホのこのアプリの中だけ</b>に保存されます。作成者を含め、ほかの誰にも見えません</li>
+  <li>🚫 記録の内容を<b>外部に送る機能はありません</b>。広告やアクセス解析も入っていません</li>
+  <li>🌤 天気の自動入力のときだけ、<b>地域の位置と日付</b>を天気サービスに送ります(記録の内容は送りません)</li>
+  <li>🗑 データはいつでも自分で消せます</li>
+</ul>`;
+const PRIV_FULL = `
+<h3>1. 記録が保存される場所</h3>
+<p>入力した内容(気分・睡眠・体調・食事・予定・メモなど)は、すべて<b>このスマホのこのアプリの中(ブラウザの保存領域)</b>だけに保存されます。このアプリにはデータを集めるサーバーがなく、作成者を含めてほかの誰も、あなたの記録を見ることはできません。</p>
+<h3>2. 外部と通信するもの</h3>
+<p>記録の内容を外部に送る機能はありません。通信が発生するのは次の場合だけです。</p>
+<ul>
+  <li><b>天気の自動入力</b>:設定した地域の緯度・経度と日付を、天気サービス「Open-Meteo」に送り、天気・気温・気圧を受け取ります。</li>
+  <li><b>地域の検索</b>:設定画面で地名を検索したとき、その地名をOpen-Meteoに送ります。</li>
+  <li><b>アプリを開くとき</b>:アプリ本体はGitHub Pagesから配信されています。一般的なWebサイトと同じく、配信元にアクセス記録(IPアドレスなど)が残る場合がありますが、記録の内容は含まれません。</li>
+</ul>
+<p>広告、アクセス解析、外部へのデータ提供は行っていません。</p>
+<h3>3. 自分で書き出したデータ</h3>
+<p>バックアップ・CSV・シート形式の書き出しは、あなたが操作したときだけ作られます。書き出したファイルは、あなたの端末やクラウドに保存されるため、その後の保管・共有はご自身で管理してください(支援者に渡す場合なども含みます)。</p>
+<h3>4. データの消し方</h3>
+<ul>
+  <li>「設定」→「すべてのデータを削除」で、この端末の記録と設定を消せます。</li>
+  <li>ホーム画面からアプリを削除した場合も、記録が消えることがあります。</li>
+</ul>
+<h3>5. 気をつけてほしいこと</h3>
+<ul>
+  <li>端末の故障・機種変更・ブラウザのデータ整理などで、記録が消える場合があります。<b>ときどきバックアップ</b>を書き出してください。</li>
+  <li>スマホを他の人と共有している場合は、画面ロックなどで記録を守ってください。</li>
+  <li>「最近の傾向」などの表示は、記録から機械的に計算した<b>目安</b>であり、医学的な診断ではありません。つらさが続くとき、気になる変化があるときは、主治医や支援者に相談してください。</li>
+</ul>
+<h3>6. 今後の変更について</h3>
+<p>将来、外部サービス(例:Google Healthの睡眠・歩数)との連携を追加する場合は、この説明を更新したうえで、<b>あなたが自分で許可したときだけ</b>動く仕組みにします。許可しなければ、今と同じく手入力で使えます。</p>
+<p class="hint">この説明の版:${PRIV_VER}</p>`;
+function showPrivacy(mode) { // mode: 'read' | 'accept'
+  const el = document.createElement('div'); el.className = 'modal'; el.id = 'privModal';
+  el.innerHTML = `<div class="sheet">
+    <h2 style="margin:0 0 6px">データの取り扱いについて</h2>
+    ${mode === 'accept' ? '<p class="desc">アプリに「データの取り扱い」の説明を追加しました。一度目を通してください</p>' : ''}
+    <div class="card">${PRIV_SUMMARY}</div>
+    <div class="card privfull">${PRIV_FULL}</div>
+    <button class="btn" style="width:100%;padding:14px" data-act="privClose" data-v="${mode}">${mode === 'accept' ? '確認しました' : '閉じる'}</button>
+  </div>`;
+  document.body.appendChild(el);
+}
+
 // ---------- はじめて開いたとき ----------
 function onboarding() {
   const el = document.createElement('div'); el.className = 'modal'; el.id = 'onb';
   el.innerHTML = `<div class="sheet">
     <h2 style="margin:0 0 4px">きぶん記録へようこそ</h2>
-    <p class="desc">生活・体調・気分を毎日かんたんに記録して、週・月・年でふり返るアプリです。データは<b>この端末の中だけ</b>に保存され、どこにも送信されません。</p>
+    <p class="desc">生活・体調・気分を毎日かんたんに記録して、週・月・年でふり返るアプリです。</p>
     <div class="card"><h2>記録のしかた</h2><p class="desc">あとで設定から変えられます</p>
       <div class="mode">
         <button data-act="onboardMode" data-v="morning" class="sel"><b>朝に「前日分」を記録する</b><span>事業所シートと同じリズム</span></button>
@@ -987,8 +1039,9 @@ function onboarding() {
       </div></div>
     <div class="card"><h2>天気の地域</h2><p class="desc">23区以外は、あとで設定から検索できます</p>
       <select class="field" id="onbWard"><option value="" selected>選択してください(あとからでもOK)</option>${WARDS.map(w => `<option>${w[0]}</option>`).join('')}</select></div>
+    <div class="card"><h2>データの取り扱い</h2>${PRIV_SUMMARY}<button class="btn sub small" data-act="privOpen">くわしく読む</button></div>
     <p class="hint">💡 iPhoneはSafariの共有ボタン →「ホーム画面に追加」、Androidはメニュー →「ホーム画面に追加」で、アプリのように使えます</p>
-    <button class="btn" style="width:100%;margin-top:8px;padding:14px" data-act="onboardDone">はじめる</button>
+    <button class="btn" style="width:100%;margin-top:8px;padding:14px" data-act="onboardDone">内容を確認してはじめる</button>
   </div>`;
   document.body.appendChild(el);
 }
@@ -996,5 +1049,6 @@ function onboarding() {
 // ---------- 起動 ----------
 render();
 if (!settings.onboarded) onboarding();
+else if (settings.privacyVer !== PRIV_VER) showPrivacy('accept');
 if (navigator.storage?.persist) navigator.storage.persist().catch(() => { });
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => { });

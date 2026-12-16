@@ -1,5 +1,5 @@
 // オフラインでも開けるように、アプリ本体をキャッシュする(ネット優先・失敗時にキャッシュ)
-const CACHE = 'kibun-v4';
+const CACHE = 'kibun-v5';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'icon-v2-192.png', 'icon-v2-512.png', 'touch-icon-v2.png'];
 
 self.addEventListener('install', e => {
